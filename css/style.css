@@ -262,3 +262,12 @@ input::placeholder { color: var(--gray-300); }
   table { font-size: 0.78rem; }
   .card h2 { font-size: 1.15rem; }
 }
+/* ========== 表格横向滚动容器 ========== */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-scroll table {
+  min-width: 360px;
+}
