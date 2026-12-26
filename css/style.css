@@ -1,0 +1,264 @@
+/* ========== 正式文件风格 · 绿色调 ========== */
+:root {
+  --green-900: #1b3a2b;
+  --green-800: #1f4a36;
+  --green-700: #2a5e45;
+  --green-600: #357a58;
+  --green-500: #3f8f68;
+  --green-400: #5aa882;
+  --green-300: #8fc4a8;
+  --green-200: #c2e0d0;
+  --green-100: #e6f2ec;
+  --green-50:  #f2f9f5;
+  --gray-900:  #1e2a24;
+  --gray-700:  #3a4a42;
+  --gray-500:  #5f6f66;
+  --gray-300:  #c8d2cc;
+  --gray-200:  #e2e8e4;
+  --gray-100:  #f4f7f5;
+  --white:     #ffffff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--gray-100);
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', 'WenQuanYi Micro Hei', 'Helvetica Neue', Arial, sans-serif;
+  padding: 2rem 1rem;
+  color: var(--gray-900);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ========== 卡片 ========== */
+.card {
+  background: var(--white);
+  border-radius: 6px;
+  padding: 1.8rem 1.6rem;
+  box-shadow: 0 1px 3px rgba(27, 58, 43, 0.08), 0 4px 12px rgba(27, 58, 43, 0.06);
+  border: 1px solid var(--gray-200);
+  border-top: 4px solid var(--green-600);
+}
+
+.card h2 {
+  font-weight: 700;
+  color: var(--green-800);
+  font-size: 1.35rem;
+  margin-bottom: 1.2rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  letter-spacing: 0.5px;
+}
+.card h2 span {
+  font-size: 1rem;
+  color: var(--gray-500);
+  font-weight: 400;
+}
+
+.card h3 {
+  font-weight: 600;
+  color: var(--green-800);
+  font-size: 1.05rem;
+  margin: 0 0 0.8rem 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--green-500);
+}
+
+.grid-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+@media (max-width: 900px) {
+  .grid-2col { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+
+/* ========== 表格 ========== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+th {
+  background: var(--green-700);
+  color: var(--white);
+  font-weight: 600;
+  padding: 0.7rem 0.4rem;
+  text-align: center;
+  font-size: 0.8rem;
+  letter-spacing: 0.3px;
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+}
+th:last-child { border-right: none; }
+
+td {
+  padding: 0.55rem 0.4rem;
+  text-align: center;
+  border-bottom: 1px solid var(--gray-200);
+  border-right: 1px solid var(--gray-100);
+  color: var(--gray-900);
+}
+td:last-child { border-right: none; }
+tr:last-child td { border-bottom: none; }
+
+tbody tr:nth-child(even) {
+  background: var(--green-50);
+}
+tbody tr:hover {
+  background: var(--green-100);
+}
+
+/* ========== 输入 ========== */
+input, select {
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  color: var(--gray-900);
+  padding: 0.42rem 0.6rem;
+  border-radius: 4px;
+  width: 100%;
+  font-size: 0.86rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+}
+input:hover { border-color: var(--green-400); }
+input:focus {
+  outline: none;
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 3px rgba(63, 143, 104, 0.18);
+}
+input::placeholder { color: var(--gray-300); }
+
+/* ========== 按钮 ========== */
+.btn {
+  background: var(--green-600);
+  border: 1px solid var(--green-700);
+  color: var(--white);
+  padding: 0.5rem 1.4rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s;
+  font-size: 0.86rem;
+  font-family: inherit;
+  letter-spacing: 0.5px;
+}
+.btn:hover {
+  background: var(--green-700);
+  border-color: var(--green-800);
+}
+.btn:active {
+  background: var(--green-800);
+}
+
+/* ========== 布局 ========== */
+.row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.field-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--green-50);
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid var(--green-200);
+}
+.field-group label {
+  color: var(--green-800);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.field-group input {
+  width: 120px;
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+}
+
+/* ========== 高亮 ========== */
+.highlight-res {
+  background: var(--green-100);
+  font-weight: 700;
+  color: var(--green-800);
+  padding: 0.15rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid var(--green-300);
+  display: inline-block;
+}
+
+/* ========== 进度条 ========== */
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0.6rem 0 0.2rem;
+}
+.progress-track {
+  flex: 1;
+  height: 10px;
+  background: var(--gray-200);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--green-500), var(--green-400));
+  transition: width 0.4s ease;
+}
+.progress-label {
+  font-size: 0.8rem;
+  color: var(--green-800);
+  min-width: 42px;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* ========== 御札输入 ========== */
+.ofuda-qty {
+  width: 70px !important;
+  text-align: center;
+  background: var(--white) !important;
+  border: 1px solid var(--gray-300) !important;
+  padding: 0.25rem !important;
+}
+
+/* ========== 总计行 ========== */
+.total-row {
+  background: var(--green-100) !important;
+  font-weight: 700;
+  color: var(--green-900);
+}
+.total-row td {
+  border-top: 2px solid var(--green-600);
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 700px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 1.2rem 1rem; }
+  .field-group { flex: 1 1 auto; }
+  th, td { padding: 0.4rem 0.25rem; }
+  table { font-size: 0.78rem; }
+  .card h2 { font-size: 1.15rem; }
+}
