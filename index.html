@@ -19,11 +19,11 @@
         <div class="row" style="margin-bottom:1rem;">
           <div class="field-group">
             <label>现有积分</label>
-            <input type="number" id="currentPoints" value="" step="10" placeholder="填写" style="width:110px;">
+            <input type="number" id="currentPoints" value="" step="10" min="0" placeholder="填写" style="width:110px;">
           </div>
           <div class="field-group">
             <label>保底积分</label>
-            <input type="number" id="guaranteePoints" value="" step="100" placeholder="填写" style="width:110px;">
+            <input type="number" id="guaranteePoints" value="" step="100" min="0" placeholder="填写" style="width:110px;">
           </div>
         </div>
 
@@ -32,10 +32,10 @@
           <span id="pointsNeeded" class="highlight-res" style="font-size:1.4rem;padding:0.2rem 1.2rem;border-radius:30px;">—</span>
         </div>
 
-        <!-- 每锻需要的资源 -->
+        <!-- 每一抽需要的资源 -->
         <div class="field-group" style="margin-bottom:1rem;">
-          <label>每锻需要的资源</label>
-          <input type="number" id="perPullResource" value="" step="10" placeholder="填写" style="width:110px;">
+          <label>每一抽需要的资源</label>
+          <input type="number" id="perPullResource" value="" step="10" min="0" placeholder="填写" style="width:110px;">
         </div>
 
         <!-- 进度条 -->
@@ -46,27 +46,32 @@
           <span class="progress-label" id="pointsProgressLabel">—</span>
         </div>
 
-        <table style="margin-top:1.2rem;">
-          <thead>
-            <tr><th>御札</th><th>加成</th><th>数量</th><th>积分</th><th>消耗资源</th></tr>
-          </thead>
-          <tbody id="ofudaTableBody"></tbody>
-        </table>
+        <div class="table-scroll">
+          <table style="margin-top:1.2rem;">
+            <thead>
+              <tr><th>御札</th><th>加成</th><th>数量</th><th>积分</th><th>消耗资源</th></tr>
+            </thead>
+            <tbody id="ofudaTableBody"></tbody>
+          </table>
+        </div>
 
-        <div class="row" style="margin-top:1rem;justify-content:flex-end;">
+        <div class="row" style="margin-top:1rem;justify-content:flex-end;gap:0.6rem;">
           <button class="btn" id="recalcBtn">↻ 重新计算</button>
+          <button class="btn" id="resetBtn">重置</button>
         </div>
       </div>
 
       <!-- 右侧：资源需求 -->
       <div>
         <h3>资源需求</h3>
-        <table>
-          <thead>
-            <tr><th>资源</th><th>现有</th><th>仍需</th></tr>
-          </thead>
-          <tbody id="resourceRequirementBody"></tbody>
-        </table>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>资源</th><th>现有</th><th>仍需</th></tr>
+            </thead>
+            <tbody id="resourceRequirementBody"></tbody>
+          </table>
+        </div>
       </div>
 
     </div>
@@ -109,10 +114,20 @@
   };
 
   /* ========== 工具 ========== */
+  /** 转为数字；空字符串/无效返回 NaN；负数钳制为 0 */
   function num(v) {
     if (v === '' || v === null || v === undefined) return NaN;
     const n = Number(v);
-    return isNaN(n) ? NaN : n;
+    if (isNaN(n)) return NaN;
+    return n < 0 ? 0 : n;
+  }
+
+  /** 御札数量专用：空值按 0 处理 */
+  function numOrZero(v) {
+    if (v === '' || v === null || v === undefined) return 0;
+    const n = Number(v);
+    if (isNaN(n)) return 0;
+    return n < 0 ? 0 : n;
   }
 
   /* ========== 渲染御札表格 ========== */
@@ -125,7 +140,7 @@
       row.innerHTML = `
         <td>${item.name}</td>
         <td>${item.bonus}</td>
-        <td><input type="number" class="ofuda-qty" data-idx="${idx}" value="${state.ofudaQty[idx]}" min="0" step="1" placeholder="填写"></td>
+        <td><input type="number" class="ofuda-qty" data-idx="${idx}" value="${state.ofudaQty[idx]}" min="0" step="1" placeholder="0"></td>
         <td class="ofuda-points" data-idx="${idx}">—</td>
         <td class="ofuda-resource" data-idx="${idx}">—</td>
       `;
@@ -162,7 +177,7 @@
 
   /* ========== 核心计算 + 刷新 ========== */
   function refresh() {
-    /* 读取积分 */
+    /* 读取积分（非负钳制） */
     const curP = num(document.getElementById('currentPoints').value);
     const guaP = num(document.getElementById('guaranteePoints').value);
     const perPull = num(document.getElementById('perPullResource').value);
@@ -192,41 +207,37 @@
       label.textContent = '—';
     }
 
-    /* 御札数量读取 + 计算（消耗资源 = 数量 × 每抽资源） */
+    /* 御札数量读取 + 计算（空值按 0 处理） */
     let ofudaTotalPoints = 0;
     let ofudaTotalQty = 0;
     let ofudaTotalResource = 0;
-    let ofudaAllValid = true;
+    let anyOfudaInput = false;   // 是否至少填了一个御札数量
 
     OFUDA_BASE.forEach((item, idx) => {
       const inp = document.querySelector(`.ofuda-qty[data-idx="${idx}"]`);
       const raw = inp ? inp.value : '';
       state.ofudaQty[idx] = raw;
-      const qty = num(raw);
+      if (raw !== '' && raw !== null && raw !== undefined) anyOfudaInput = true;
+
+      const qty = numOrZero(raw);
 
       const pointsCell = document.querySelector(`.ofuda-points[data-idx="${idx}"]`);
       const resCell = document.querySelector(`.ofuda-resource[data-idx="${idx}"]`);
 
-      if (isNaN(qty)) {
-        ofudaAllValid = false;
-        if (pointsCell) pointsCell.textContent = '—';
-        if (resCell) resCell.textContent = '—';
-      } else {
-        const pts = item.bonus * qty;
-        const res = isNaN(perPull) ? NaN : qty * perPull;
+      const pts = item.bonus * qty;
+      const res = isNaN(perPull) ? NaN : qty * perPull;
 
-        ofudaTotalPoints += pts;
-        ofudaTotalQty += qty;
-        if (!isNaN(res)) ofudaTotalResource += res;
+      ofudaTotalPoints += pts;
+      ofudaTotalQty += qty;
+      if (!isNaN(res)) ofudaTotalResource += res;
 
-        if (pointsCell) pointsCell.textContent = pts;
-        if (resCell) resCell.textContent = isNaN(res) ? '—' : res;
-      }
+      if (pointsCell) pointsCell.textContent = pts;
+      if (resCell) resCell.textContent = isNaN(res) ? '—' : res;
     });
 
     const totalPtsCell = document.getElementById('totalOfudaPoints');
     const totalResCell = document.getElementById('totalOfudaResource');
-    if (ofudaAllValid) {
+    if (anyOfudaInput) {
       totalPtsCell.textContent = ofudaTotalPoints;
       totalResCell.textContent = isNaN(perPull) ? '—' : ofudaTotalResource;
     } else {
@@ -238,14 +249,14 @@
        MAX(0, (还需积分 - 御札积分)/5) × 每抽资源 + 御札总消耗
     */
     let baseCalc = NaN;
-    if (!isNaN(pointsNeeded) && ofudaAllValid && !isNaN(perPull)) {
+    if (!isNaN(pointsNeeded) && !isNaN(perPull) && anyOfudaInput) {
       baseCalc = Math.max(0, (pointsNeeded - ofudaTotalPoints) / 5) * perPull + ofudaTotalResource;
     }
 
     /* 加速符 / 委托符公式（原表还原） */
     let neededSpeedup = NaN;
     let neededTalisman = NaN;
-    if (!isNaN(pointsNeeded) && ofudaAllValid) {
+    if (!isNaN(pointsNeeded) && anyOfudaInput) {
       const a = (pointsNeeded - ofudaTotalPoints) / 5;
       const b = ofudaTotalQty;
       const aMod = ((a % 10) + 10) % 10;
@@ -277,7 +288,6 @@
         return;
       }
 
-      /* 四资源 */
       if (isNaN(baseCalc) || isNaN(cur)) {
         cell.textContent = '—';
       } else {
@@ -286,21 +296,41 @@
     });
   }
 
+  /* ========== 重置 ========== */
+  function resetAll() {
+    /* 清空状态 */
+    state.currentPoints = '';
+    state.guaranteePoints = '';
+    state.perPullResource = '';
+    state.ofudaQty = [ '', '', '', '' ];
+    state.currentResource = {
+      charcoal: '', steel: '', coolant: '', whetstone: '', speedup: '', talisman: ''
+    };
+
+    /* 清空 DOM 输入 */
+    document.getElementById('currentPoints').value = '';
+    document.getElementById('guaranteePoints').value = '';
+    document.getElementById('perPullResource').value = '';
+    document.querySelectorAll('.ofuda-qty').forEach(inp => inp.value = '');
+    document.querySelectorAll('.cur-res').forEach(inp => inp.value = '');
+
+    refresh();
+  }
+
   /* ========== 事件绑定 ========== */
   function bindEvents() {
     document.getElementById('currentPoints').addEventListener('input', refresh);
     document.getElementById('guaranteePoints').addEventListener('input', refresh);
     document.getElementById('perPullResource').addEventListener('input', refresh);
     document.getElementById('recalcBtn').addEventListener('click', refresh);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
 
-    /* 御札数量 */
     document.getElementById('ofudaTableBody').addEventListener('input', e => {
       if (e.target.classList.contains('ofuda-qty')) {
         refresh();
       }
     });
 
-    /* 现有资源 */
     document.getElementById('resourceRequirementBody').addEventListener('input', e => {
       if (e.target.classList.contains('cur-res')) {
         const key = e.target.dataset.key;
