@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>限锻资源计算</title>
+  <title>限锻资源计算 · 手账</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="container">
 
   <div class="card">
-    <h2>限锻资源计算</h2>
+    <h2>⚔️ 限锻资源计算 <span>· 手账</span></h2>
 
     <div class="grid-2col">
 
@@ -63,7 +63,7 @@
 
       <!-- 右侧：资源需求 -->
       <div>
-        <h3>资源需求</h3>
+        <h3>📋 资源需求</h3>
         <div class="table-scroll">
           <table>
             <thead>
@@ -72,9 +72,46 @@
             <tbody id="resourceRequirementBody"></tbody>
           </table>
         </div>
+
+        <!-- 日期输入 -->
+        <div class="date-section">
+          <div class="date-item">
+            <label>当前日期</label>
+            <input type="date" id="currentDateInput" value="">
+          </div>
+          <div class="date-item">
+            <label>限锻结束</label>
+            <input type="date" id="endDateInput" value="">
+          </div>
+          <div class="days-left-display" id="daysLeftDisplay">距结束 — 天</div>
+        </div>
       </div>
 
     </div>
+
+    <!-- 日课计算 -->
+    <div style="margin-top:2rem;">
+      <h3>📆 日课计算</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">资源</th>
+              <th colspan="2">有检非</th>
+              <th colspan="2">无检非</th>
+            </tr>
+            <tr>
+              <th>日课资源</th>
+              <th>仍需资源</th>
+              <th>日课资源</th>
+              <th>仍需资源</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -97,6 +134,15 @@
     { key: 'talisman',  name: '委托符' }
   ];
 
+  const DAILY_WITH_PATROL = {
+    charcoal: 2050, steel: 2050, coolant: 2050, whetstone: 2050,
+    speedup: 4, talisman: 5
+  };
+  const DAILY_NO_PATROL = {
+    charcoal: 1750, steel: 1750, coolant: 1750, whetstone: 1750,
+    speedup: 4, talisman: 5
+  };
+
   /* ========== 状态（全部留空） ========== */
   const state = {
     currentPoints: '',
@@ -104,37 +150,34 @@
     perPullResource: '',
     ofudaQty: [ '', '', '', '' ],
     currentResource: {
-      charcoal: '',
-      steel: '',
-      coolant: '',
-      whetstone: '',
-      speedup: '',
-      talisman: ''
-    }
+      charcoal: '', steel: '', coolant: '', whetstone: '', speedup: '', talisman: ''
+    },
+    currentDate: '',
+    endDate: ''
   };
 
   /* ========== 工具 ========== */
-  /** 转为数字；空字符串/无效返回 NaN；负数钳制为 0 */
   function num(v) {
     if (v === '' || v === null || v === undefined) return NaN;
     const n = Number(v);
     if (isNaN(n)) return NaN;
     return n < 0 ? 0 : n;
   }
-
-  /** 御札数量专用：空值按 0 处理 */
   function numOrZero(v) {
     if (v === '' || v === null || v === undefined) return 0;
     const n = Number(v);
     if (isNaN(n)) return 0;
     return n < 0 ? 0 : n;
   }
+  function daysBetween(d1, d2) {
+    const diff = Math.abs(d2 - d1);
+    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  }
 
   /* ========== 渲染御札表格 ========== */
   function renderOfudaTable() {
     const tbody = document.getElementById('ofudaTableBody');
     tbody.innerHTML = '';
-
     OFUDA_BASE.forEach((item, idx) => {
       const row = document.createElement('tr');
       row.innerHTML = `
@@ -146,13 +189,10 @@
       `;
       tbody.appendChild(row);
     });
-
     const totalRow = document.createElement('tr');
     totalRow.className = 'total-row';
     totalRow.innerHTML = `
-      <td>总计</td>
-      <td>—</td>
-      <td>—</td>
+      <td>总计</td><td>—</td><td>—</td>
       <td id="totalOfudaPoints">—</td>
       <td id="totalOfudaResource">—</td>
     `;
@@ -163,7 +203,6 @@
   function renderResourceTable() {
     const tbody = document.getElementById('resourceRequirementBody');
     tbody.innerHTML = '';
-
     RESOURCES.forEach(r => {
       const row = document.createElement('tr');
       row.innerHTML = `
@@ -175,9 +214,26 @@
     });
   }
 
+  /* ========== 渲染日课表格 ========== */
+  function renderDailyTable() {
+    const tbody = document.getElementById('dailyTableBody');
+    tbody.innerHTML = '';
+    RESOURCES.forEach(r => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${r.name}</td>
+        <td>${DAILY_WITH_PATROL[r.key]}</td>
+        <td class="daily-needed-with" data-key="${r.key}">—</td>
+        <td>${DAILY_NO_PATROL[r.key]}</td>
+        <td class="daily-needed-without" data-key="${r.key}">—</td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
   /* ========== 核心计算 + 刷新 ========== */
   function refresh() {
-    /* 读取积分（非负钳制） */
+    /* 读取积分 */
     const curP = num(document.getElementById('currentPoints').value);
     const guaP = num(document.getElementById('guaranteePoints').value);
     const perPull = num(document.getElementById('perPullResource').value);
@@ -207,34 +263,25 @@
       label.textContent = '—';
     }
 
-    /* 御札数量读取 + 计算（空值按 0 处理） */
-    let ofudaTotalPoints = 0;
-    let ofudaTotalQty = 0;
-    let ofudaTotalResource = 0;
-    let anyOfudaInput = false;   // 是否至少填了一个御札数量
-
+    /* 御札 */
+    let ofudaTotalPoints = 0, ofudaTotalQty = 0, ofudaTotalResource = 0;
+    let anyOfudaInput = false;
     OFUDA_BASE.forEach((item, idx) => {
       const inp = document.querySelector(`.ofuda-qty[data-idx="${idx}"]`);
       const raw = inp ? inp.value : '';
       state.ofudaQty[idx] = raw;
       if (raw !== '' && raw !== null && raw !== undefined) anyOfudaInput = true;
-
       const qty = numOrZero(raw);
-
       const pointsCell = document.querySelector(`.ofuda-points[data-idx="${idx}"]`);
       const resCell = document.querySelector(`.ofuda-resource[data-idx="${idx}"]`);
-
       const pts = item.bonus * qty;
       const res = isNaN(perPull) ? NaN : qty * perPull;
-
       ofudaTotalPoints += pts;
       ofudaTotalQty += qty;
       if (!isNaN(res)) ofudaTotalResource += res;
-
       if (pointsCell) pointsCell.textContent = pts;
       if (resCell) resCell.textContent = isNaN(res) ? '—' : res;
     });
-
     const totalPtsCell = document.getElementById('totalOfudaPoints');
     const totalResCell = document.getElementById('totalOfudaResource');
     if (anyOfudaInput) {
@@ -245,17 +292,14 @@
       totalResCell.textContent = '—';
     }
 
-    /* 基础资源缺口公式：
-       MAX(0, (还需积分 - 御札积分)/5) × 每抽资源 + 御札总消耗
-    */
+    /* 四资源基础缺口 */
     let baseCalc = NaN;
     if (!isNaN(pointsNeeded) && !isNaN(perPull) && anyOfudaInput) {
       baseCalc = Math.max(0, (pointsNeeded - ofudaTotalPoints) / 5) * perPull + ofudaTotalResource;
     }
 
-    /* 加速符 / 委托符公式（原表还原） */
-    let neededSpeedup = NaN;
-    let neededTalisman = NaN;
+    /* 加速符 / 委托符 */
+    let neededSpeedup = NaN, neededTalisman = NaN;
     if (!isNaN(pointsNeeded) && anyOfudaInput) {
       const a = (pointsNeeded - ofudaTotalPoints) / 5;
       const b = ofudaTotalQty;
@@ -272,33 +316,54 @@
       }
     }
 
-    /* 更新资源需求表格的“仍需”列（小数向上取整） */
+    /* 各资源仍需（向上取整） */
+    const neededMap = {};
     RESOURCES.forEach(r => {
       const cell = document.querySelector(`.needed-cell[data-key="${r.key}"]`);
-      if (!cell) return;
-
       const cur = num(state.currentResource[r.key]);
+      let val = NaN;
+      if (r.key === 'speedup') val = neededSpeedup;
+      else if (r.key === 'talisman') val = neededTalisman;
+      else if (!isNaN(baseCalc) && !isNaN(cur)) val = Math.max(0, baseCalc - cur);
+      if (!isNaN(val)) val = Math.ceil(val);
+      neededMap[r.key] = val;
+      if (cell) cell.textContent = isNaN(val) ? '—' : val;
+    });
 
-      if (r.key === 'speedup') {
-        cell.textContent = isNaN(neededSpeedup) ? '—' : Math.ceil(neededSpeedup);
+    /* 日期与天数 */
+    const curDateVal = document.getElementById('currentDateInput').value;
+    const endDateVal = document.getElementById('endDateInput').value;
+    state.currentDate = curDateVal;
+    state.endDate = endDateVal;
+
+    let daysLeft = null;
+    if (curDateVal && endDateVal) {
+      const d1 = new Date(curDateVal);
+      const d2 = new Date(endDateVal);
+      if (!isNaN(d1) && !isNaN(d2)) daysLeft = daysBetween(d1, d2);
+    }
+    document.getElementById('daysLeftDisplay').textContent =
+      daysLeft === null ? '距结束 — 天' : `距结束 ${daysLeft} 天`;
+
+    /* 日课缺口 = MAX(0, 仍需 − 日课 × 天数)，向上取整 */
+    RESOURCES.forEach(r => {
+      const withCell = document.querySelector(`.daily-needed-with[data-key="${r.key}"]`);
+      const withoutCell = document.querySelector(`.daily-needed-without[data-key="${r.key}"]`);
+      const need = neededMap[r.key];
+      if (daysLeft === null || isNaN(need)) {
+        if (withCell) withCell.textContent = '—';
+        if (withoutCell) withoutCell.textContent = '—';
         return;
       }
-      if (r.key === 'talisman') {
-        cell.textContent = isNaN(neededTalisman) ? '—' : Math.ceil(neededTalisman);
-        return;
-      }
-
-      if (isNaN(baseCalc) || isNaN(cur)) {
-        cell.textContent = '—';
-      } else {
-        cell.textContent = Math.ceil(Math.max(0, baseCalc - cur));
-      }
+      const withVal = Math.ceil(Math.max(0, need - DAILY_WITH_PATROL[r.key] * daysLeft));
+      const withoutVal = Math.ceil(Math.max(0, need - DAILY_NO_PATROL[r.key] * daysLeft));
+      if (withCell) withCell.textContent = withVal;
+      if (withoutCell) withoutCell.textContent = withoutVal;
     });
   }
 
   /* ========== 重置 ========== */
   function resetAll() {
-    /* 清空状态 */
     state.currentPoints = '';
     state.guaranteePoints = '';
     state.perPullResource = '';
@@ -306,11 +371,14 @@
     state.currentResource = {
       charcoal: '', steel: '', coolant: '', whetstone: '', speedup: '', talisman: ''
     };
+    state.currentDate = '';
+    state.endDate = '';
 
-    /* 清空 DOM 输入 */
     document.getElementById('currentPoints').value = '';
     document.getElementById('guaranteePoints').value = '';
     document.getElementById('perPullResource').value = '';
+    document.getElementById('currentDateInput').value = '';
+    document.getElementById('endDateInput').value = '';
     document.querySelectorAll('.ofuda-qty').forEach(inp => inp.value = '');
     document.querySelectorAll('.cur-res').forEach(inp => inp.value = '');
 
@@ -322,19 +390,17 @@
     document.getElementById('currentPoints').addEventListener('input', refresh);
     document.getElementById('guaranteePoints').addEventListener('input', refresh);
     document.getElementById('perPullResource').addEventListener('input', refresh);
+    document.getElementById('currentDateInput').addEventListener('change', refresh);
+    document.getElementById('endDateInput').addEventListener('change', refresh);
     document.getElementById('recalcBtn').addEventListener('click', refresh);
     document.getElementById('resetBtn').addEventListener('click', resetAll);
 
     document.getElementById('ofudaTableBody').addEventListener('input', e => {
-      if (e.target.classList.contains('ofuda-qty')) {
-        refresh();
-      }
+      if (e.target.classList.contains('ofuda-qty')) refresh();
     });
-
     document.getElementById('resourceRequirementBody').addEventListener('input', e => {
       if (e.target.classList.contains('cur-res')) {
-        const key = e.target.dataset.key;
-        state.currentResource[key] = e.target.value;
+        state.currentResource[e.target.dataset.key] = e.target.value;
         refresh();
       }
     });
@@ -344,6 +410,7 @@
   window.addEventListener('load', () => {
     renderOfudaTable();
     renderResourceTable();
+    renderDailyTable();
     bindEvents();
     refresh();
   });
